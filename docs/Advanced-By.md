@@ -128,6 +128,31 @@ guide for the syntax.
 
 The same locators are available as `AppiumBy.androidPredicateString` and `AppiumBy.androidClassChain`.
 
+## Android's Exact Text (Espresso)
+
+Available when using [AndroidBy](AndroidBy) and [AndroidFindBy](AndroidFindBy) with
+[appium-espresso-driver](https://github.com/appium/appium-espresso-driver) across both the Espresso
+and Compose subdrivers. Read the
+[Espresso Locator Strategies](https://appium.github.io/appium-espresso-driver/latest/reference/locator-strategies/#text)
+guide for details.
+
+```java
+@AndroidFindBy(androidText = "Hello World")
+```
+
+The same locator is available as `AppiumBy.androidText`.
+
+## Windows UIAutomation
+
+Available with [appium-wincore-driver](https://github.com/appium/appium-wincore-driver) using the
+`AppiumBy.windowsAutomation` locator strategy (`-windows uiautomation`). Read the
+[WinCore UIAutomation Locator Strategy](https://appium.github.io/appium-wincore-driver/latest/reference/windows-uiautomation/)
+guide for supported condition syntax.
+
+```java
+AppiumBy.windowsAutomation("new PropertyCondition(AutomationElement.NameProperty, 'OK')")
+```
+
 ## Android's uiAutomator String (deprecated)
 
 **Deprecated:** Google is going to remove `UiSelector` and `UiScrollable` from the UiAutomator framework, so

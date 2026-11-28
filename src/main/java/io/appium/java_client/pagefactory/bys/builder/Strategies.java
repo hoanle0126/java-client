@@ -114,6 +114,12 @@ enum Strategies {
                     .androidPredicateString(getValue(annotation, this));
         }
     },
+    BY_ANDROID_TEXT("androidText") {
+        @Override By getBy(Annotation annotation) {
+            return AppiumBy
+                    .androidText(getValue(annotation, this));
+        }
+    },
     BY_NS_PREDICATE("iOSNsPredicate") {
         @Override By getBy(Annotation annotation) {
             return AppiumBy

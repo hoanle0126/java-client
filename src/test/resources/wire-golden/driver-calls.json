@@ -1059,6 +1059,85 @@
       }
     ]
   },
+  "findElement AppiumBy.androidText: a": {
+    "result": "element:el1",
+    "requests": [
+      {
+        "method": "POST",
+        "uri": "/wd/hub/session/s1/element",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "appium/x.y.z (selenium/x.y.z (java os))"
+        },
+        "body": {
+          "using": "text",
+          "value": "a"
+        },
+        "client": "https://appium.example.com:4723"
+      }
+    ]
+  },
+  "findElements AppiumBy.androidText: a": {
+    "result": [
+      "element:el1",
+      "element:el2"
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "uri": "/wd/hub/session/s1/elements",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "appium/x.y.z (selenium/x.y.z (java os))"
+        },
+        "body": {
+          "using": "text",
+          "value": "a"
+        },
+        "client": "https://appium.example.com:4723"
+      }
+    ]
+  },
+  "findChildElement AppiumBy.androidText: a": {
+    "result": "element:el2",
+    "requests": [
+      {
+        "method": "POST",
+        "uri": "/wd/hub/session/s1/element/el1/element",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "appium/x.y.z (selenium/x.y.z (java os))"
+        },
+        "body": {
+          "id": "el1",
+          "using": "text",
+          "value": "a"
+        },
+        "client": "https://appium.example.com:4723"
+      }
+    ]
+  },
+  "findChildElements AppiumBy.androidText: a": {
+    "result": [
+      "element:el2"
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "uri": "/wd/hub/session/s1/element/el1/elements",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "appium/x.y.z (selenium/x.y.z (java os))"
+        },
+        "body": {
+          "id": "el1",
+          "using": "text",
+          "value": "a"
+        },
+        "client": "https://appium.example.com:4723"
+      }
+    ]
+  },
   "findElement AppiumBy.iOSClassChain: **/XCUIElementTypeButton": {
     "result": "element:el1",
     "requests": [
@@ -1370,6 +1449,85 @@
           "id": "el1",
           "using": "class name",
           "value": "cn"
+        },
+        "client": "https://appium.example.com:4723"
+      }
+    ]
+  },
+  "findElement AppiumBy.windowsAutomation: new PropertyCondition(AutomationElement.NameProperty, 'OK')": {
+    "result": "element:el1",
+    "requests": [
+      {
+        "method": "POST",
+        "uri": "/wd/hub/session/s1/element",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "appium/x.y.z (selenium/x.y.z (java os))"
+        },
+        "body": {
+          "using": "-windows uiautomation",
+          "value": "new PropertyCondition(AutomationElement.NameProperty, 'OK')"
+        },
+        "client": "https://appium.example.com:4723"
+      }
+    ]
+  },
+  "findElements AppiumBy.windowsAutomation: new PropertyCondition(AutomationElement.NameProperty, 'OK')": {
+    "result": [
+      "element:el1",
+      "element:el2"
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "uri": "/wd/hub/session/s1/elements",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "appium/x.y.z (selenium/x.y.z (java os))"
+        },
+        "body": {
+          "using": "-windows uiautomation",
+          "value": "new PropertyCondition(AutomationElement.NameProperty, 'OK')"
+        },
+        "client": "https://appium.example.com:4723"
+      }
+    ]
+  },
+  "findChildElement AppiumBy.windowsAutomation: new PropertyCondition(AutomationElement.NameProperty, 'OK')": {
+    "result": "element:el2",
+    "requests": [
+      {
+        "method": "POST",
+        "uri": "/wd/hub/session/s1/element/el1/element",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "appium/x.y.z (selenium/x.y.z (java os))"
+        },
+        "body": {
+          "id": "el1",
+          "using": "-windows uiautomation",
+          "value": "new PropertyCondition(AutomationElement.NameProperty, 'OK')"
+        },
+        "client": "https://appium.example.com:4723"
+      }
+    ]
+  },
+  "findChildElements AppiumBy.windowsAutomation: new PropertyCondition(AutomationElement.NameProperty, 'OK')": {
+    "result": [
+      "element:el2"
+    ],
+    "requests": [
+      {
+        "method": "POST",
+        "uri": "/wd/hub/session/s1/element/el1/elements",
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "appium/x.y.z (selenium/x.y.z (java os))"
+        },
+        "body": {
+          "id": "el1",
+          "using": "-windows uiautomation",
+          "value": "new PropertyCondition(AutomationElement.NameProperty, 'OK')"
         },
         "client": "https://appium.example.com:4723"
       }

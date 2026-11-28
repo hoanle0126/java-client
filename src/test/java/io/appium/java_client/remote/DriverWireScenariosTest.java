@@ -235,8 +235,10 @@ class DriverWireScenariosTest {
                 By.xpath("//a[@b='c']"), By.linkText("l"), By.partialLinkText("p"), By.tagName("t"),
                 AppiumBy.accessibilityId("acc"), AppiumBy.androidUIAutomator("new UiSelector()"),
                 AppiumBy.androidClassChain("**/*[`text == 'a'`]"), AppiumBy.androidPredicateString("text == 'a'"),
+                AppiumBy.androidText("a"),
                 AppiumBy.iOSClassChain("**/XCUIElementTypeButton"), AppiumBy.id("appium-id"),
-                AppiumBy.image("aGVsbG8="), AppiumBy.className("cn")}) {
+                AppiumBy.image("aGVsbG8="), AppiumBy.className("cn"),
+                AppiumBy.windowsAutomation("new PropertyCondition(AutomationElement.NameProperty, 'OK')")}) {
             SCENARIOS.put("findElement " + by, c -> c.driver.findElement(by));
             SCENARIOS.put("findElements " + by, c -> c.driver.findElements(by));
             SCENARIOS.put("findChildElement " + by, c -> c.element.findElement(by));

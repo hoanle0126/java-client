@@ -63,6 +63,14 @@ public @interface AndroidFindBy {
     String androidPredicate() default "";
 
     /**
+     * It is an exact text locator for Espresso driver (Espresso and Compose subdrivers).
+     * Refer to https://appium.github.io/appium-espresso-driver/latest/reference/locator-strategies/#text
+     *
+     * @return an exact text string to match
+     */
+    String androidText() default "";
+
+    /**
      * It an UI automation accessibility Id which is a convenient to Android.
      * About Android accessibility
      * https://developer.android.com/intl/ru/training/accessibility/accessible-app.html

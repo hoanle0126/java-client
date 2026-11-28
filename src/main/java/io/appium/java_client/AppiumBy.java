@@ -163,6 +163,18 @@ public abstract class AppiumBy extends By implements Remotable {
     }
 
     /**
+     * This locator strategy is available in Espresso Driver mode (both Espresso and Compose subdrivers).
+     *
+     * @param text is the exact text string to match.
+     *             See <a href="https://appium.github.io/appium-espresso-driver/latest/reference/locator-strategies/#text">
+     *             the documentation</a> for more details
+     * @return an instance of {@link AppiumBy.ByAndroidText}
+     */
+    public static By androidText(final String text) {
+        return new ByAndroidText(text);
+    }
+
+    /**
      * For IOS it is the full name of the XCUI element and begins with XCUIElementType.
      * For Android it is the full name of the UIAutomator2 class (e.g.: android.widget.TextView)
      *
@@ -244,6 +256,20 @@ public abstract class AppiumBy extends By implements Remotable {
      */
     public static By iOSNsPredicateString(final String iOSNsPredicateString) {
         return new ByIosNsPredicate(iOSNsPredicateString);
+    }
+
+    /**
+     * This locator strategy is available in WinCore Driver mode.
+     * It accepts a UI Automation condition, for example
+     * {@code new PropertyCondition(AutomationElement.NameProperty, 'OK')}.
+     *
+     * @param windowsAutomation is a Windows UI Automation condition string.
+     *                          See <a href="https://appium.github.io/appium-wincore-driver/latest/reference/windows-uiautomation/">
+     *                          the documentation</a> for more details
+     * @return an instance of {@link AppiumBy.ByWindowsAutomation}
+     */
+    public static By windowsAutomation(final String windowsAutomation) {
+        return new ByWindowsAutomation(windowsAutomation);
     }
 
     /**
@@ -450,6 +476,20 @@ public abstract class AppiumBy extends By implements Remotable {
     }
 
     /**
+     * Locates elements by their exact text (Espresso driver only).
+     */
+    public static class ByAndroidText extends AppiumBy implements Serializable {
+        /**
+         * Creates a new instance for the given text.
+         *
+         * @param text the exact text string to match
+         */
+        protected ByAndroidText(String text) {
+            super("text", text, "androidText");
+        }
+    }
+
+    /**
      * Locates elements by the id (the name on iOS, the resource id on Android).
      */
     public static class ById extends AppiumBy implements Serializable {
@@ -544,6 +584,20 @@ public abstract class AppiumBy extends By implements Remotable {
          */
         protected ByIosNsPredicate(String locatorString) {
             super("-ios predicate string", locatorString, "iOSNsPredicate");
+        }
+    }
+
+    /**
+     * Locates elements by a Windows UI Automation condition (WinCore driver only).
+     */
+    public static class ByWindowsAutomation extends AppiumBy implements Serializable {
+        /**
+         * Creates a new instance for the given UI Automation condition.
+         *
+         * @param locatorString the Windows UI Automation condition string
+         */
+        protected ByWindowsAutomation(String locatorString) {
+            super("-windows uiautomation", locatorString, "windowsAutomation");
         }
     }
 
