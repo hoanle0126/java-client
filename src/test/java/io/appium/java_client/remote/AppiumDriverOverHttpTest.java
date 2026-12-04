@@ -18,6 +18,8 @@ package io.appium.java_client.remote;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.appium.java_client.AppiumClientConfig;
+import io.appium.java_client.MobileCommand;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.options.UiAutomator2Options;
 import org.junit.jupiter.api.AfterEach;
@@ -28,8 +30,12 @@ import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.WebDriverException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -83,6 +89,9 @@ class AppiumDriverOverHttpTest {
                 break;
             case "GET /session/s1/title":
                 body = "{\"value\":\"A title\"}";
+                break;
+            case "GET /session/s1/appium/settings":
+                body = "{\"value\":{\"ignoreUnimportantViews\":true}}";
                 break;
             case "POST /session/s1/element":
                 String using = bodiesByRequest.get(key);
@@ -170,5 +179,87 @@ class AppiumDriverOverHttpTest {
 
         assertTrue(error.getMessage().contains("Connection refused") || error instanceof UnreachableBrowserException,
                 error.getMessage());
+    }
+
+    @Test
+    void runsASessionThroughAnHttpProxy() throws IOException {
+        var proxiedRequests = new CopyOnWriteArrayList<String>();
+        var proxyServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        proxyServer.createContext("/", exchange -> {
+            proxiedRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI());
+            forwardThroughProxy(exchange);
+        });
+        proxyServer.start();
+        try {
+            String targetBase = "http://127.0.0.1:" + server.getAddress().getPort();
+            var config = AppiumClientConfig.defaultConfig()
+                    .baseUri(URI.create(targetBase))
+                    .proxy(new Proxy(Proxy.Type.HTTP, proxyServer.getAddress()));
+            try (var executor = new AppiumCommandExecutor(MobileCommand.commandRepository, config)) {
+                var driver = new AndroidDriver(executor, new UiAutomator2Options().setDeviceName("emu"));
+                try {
+                    assertEquals("s1", driver.getSessionId().toString());
+                    assertEquals("A title", driver.getTitle());
+                    assertEquals(Map.of("ignoreUnimportantViews", true), driver.getSettings());
+                } finally {
+                    driver.quit();
+                }
+            }
+
+            assertEquals(List.of(
+                    "POST " + targetBase + "/session",
+                    "GET " + targetBase + "/session/s1/title",
+                    "GET " + targetBase + "/session/s1/appium/settings",
+                    "DELETE " + targetBase + "/session/s1"
+            ), proxiedRequests);
+            assertEquals(List.of(
+                    "POST /session",
+                    "GET /session/s1/title",
+                    "GET /session/s1/appium/settings",
+                    "DELETE /session/s1"
+            ), requests);
+            for (String request : requests) {
+                assertEquals("true", headersByRequest.get(request).get("x-via-proxy"), request);
+            }
+        } finally {
+            proxyServer.stop(0);
+        }
+    }
+
+    private static void forwardThroughProxy(HttpExchange exchange) throws IOException {
+        var connection = (HttpURLConnection) exchange.getRequestURI().toURL().openConnection(Proxy.NO_PROXY);
+        try {
+            connection.setRequestMethod(exchange.getRequestMethod());
+            connection.setRequestProperty("X-Via-Proxy", "true");
+            String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
+            if (contentType != null) {
+                connection.setRequestProperty("Content-Type", contentType);
+            }
+            byte[] requestBody = exchange.getRequestBody().readAllBytes();
+            if (requestBody.length > 0) {
+                connection.setDoOutput(true);
+                try (OutputStream out = connection.getOutputStream()) {
+                    out.write(requestBody);
+                }
+            }
+            int status = connection.getResponseCode();
+            byte[] responseBody;
+            try (InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream()) {
+                responseBody = stream == null ? new byte[0] : stream.readAllBytes();
+            }
+            String responseContentType = connection.getContentType();
+            if (responseContentType != null) {
+                exchange.getResponseHeaders().add("Content-Type", responseContentType);
+            }
+            exchange.sendResponseHeaders(status, responseBody.length == 0 ? -1 : responseBody.length);
+            if (responseBody.length > 0) {
+                try (OutputStream out = exchange.getResponseBody()) {
+                    out.write(responseBody);
+                }
+            }
+        } finally {
+            exchange.close();
+            connection.disconnect();
+        }
     }
 }

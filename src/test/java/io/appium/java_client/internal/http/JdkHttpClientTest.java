@@ -33,7 +33,9 @@ import org.openqa.selenium.UsernameAndPassword;
 import javax.net.ssl.SSLContext;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
@@ -63,6 +65,7 @@ class JdkHttpClientTest {
         private final URI baseUri;
         private Duration readTimeout = Duration.ofSeconds(10);
         private Filter filter = handler -> handler;
+        private Proxy proxy;
         private Credentials credentials;
 
         Config(URI baseUri) {
@@ -96,7 +99,7 @@ class JdkHttpClientTest {
 
         @Override
         public Proxy proxy() {
-            return null;
+            return proxy;
         }
 
         @Override
@@ -329,6 +332,115 @@ class JdkHttpClientTest {
         var client = newClient(config);
 
         assertEquals("authorized", client.execute(new HttpRequest(HttpMethod.GET, "/auth")).contentAsString());
+    }
+
+    @Test
+    void routesHttpRequestsThroughConfiguredProxy() throws IOException {
+        var proxiedRequests = new CopyOnWriteArrayList<String>();
+        var proxyServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        proxyServer.createContext("/", exchange -> {
+            proxiedRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI());
+            forwardThroughProxy(exchange);
+        });
+        proxyServer.start();
+        try {
+            var config = new Config(URI.create(baseUrl("/wd/hub")));
+            config.proxy = new Proxy(Proxy.Type.HTTP, proxyServer.getAddress());
+            var client = newClient(config);
+
+            var get = client.execute(new HttpRequest(HttpMethod.GET, "/status"));
+            var post = client.execute(new HttpRequest(HttpMethod.POST, "/session")
+                    .setContent(Contents.utf8String("{\"capabilities\":{}}")));
+
+            assertEquals(200, get.getStatus());
+            assertEquals("ok:GET", get.contentAsString());
+            assertEquals(200, post.getStatus());
+            assertEquals("ok:POST", post.contentAsString());
+            assertEquals(List.of(
+                    "GET " + baseUrl("/wd/hub/status"),
+                    "POST " + baseUrl("/wd/hub/session")
+            ), proxiedRequests);
+            assertEquals(2, seenHeaders.size());
+            assertEquals("true", seenHeaders.get(0).get("x-via-proxy"));
+            assertEquals("true", seenHeaders.get(1).get("x-via-proxy"));
+            assertEquals("{\"capabilities\":{}}", seenBodies.get("POST /wd/hub/session"));
+        } finally {
+            proxyServer.stop(0);
+        }
+    }
+
+    @Test
+    void authenticatesWithProxyWhenCredentialsAreConfigured() throws IOException {
+        var proxiedRequests = new CopyOnWriteArrayList<String>();
+        var expectedAuth = "Basic "
+                + Base64.getEncoder().encodeToString("proxyuser:proxypass".getBytes(StandardCharsets.UTF_8));
+        var proxyServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        proxyServer.createContext("/", exchange -> {
+            proxiedRequests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI());
+            if (!expectedAuth.equals(exchange.getRequestHeaders().getFirst("Proxy-Authorization"))) {
+                exchange.getResponseHeaders().add("Proxy-Authenticate", "Basic realm=\"proxy\"");
+                exchange.sendResponseHeaders(407, -1);
+                exchange.close();
+                return;
+            }
+            forwardThroughProxy(exchange);
+        });
+        proxyServer.start();
+        try {
+            var config = new Config(URI.create(baseUrl("/wd/hub")));
+            config.proxy = new Proxy(Proxy.Type.HTTP, proxyServer.getAddress());
+            config.credentials = new UsernameAndPassword("proxyuser", "proxypass");
+            var client = newClient(config);
+
+            var response = client.execute(new HttpRequest(HttpMethod.GET, "/status"));
+
+            assertEquals(200, response.getStatus());
+            assertEquals("ok:GET", response.contentAsString());
+            assertEquals(2, proxiedRequests.size());
+            assertEquals("GET " + baseUrl("/wd/hub/status"), proxiedRequests.get(0));
+            assertEquals("GET " + baseUrl("/wd/hub/status"), proxiedRequests.get(1));
+            assertEquals(1, seenHeaders.size());
+            assertEquals("true", seenHeaders.get(0).get("x-via-proxy"));
+        } finally {
+            proxyServer.stop(0);
+        }
+    }
+
+    private static void forwardThroughProxy(HttpExchange exchange) throws IOException {
+        var connection = (HttpURLConnection) exchange.getRequestURI().toURL().openConnection(Proxy.NO_PROXY);
+        try {
+            connection.setRequestMethod(exchange.getRequestMethod());
+            connection.setRequestProperty("X-Via-Proxy", "true");
+            String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
+            if (contentType != null) {
+                connection.setRequestProperty("Content-Type", contentType);
+            }
+            byte[] requestBody = exchange.getRequestBody().readAllBytes();
+            if (requestBody.length > 0) {
+                connection.setDoOutput(true);
+                try (OutputStream out = connection.getOutputStream()) {
+                    out.write(requestBody);
+                }
+            }
+            int status = connection.getResponseCode();
+            byte[] responseBody;
+            try (InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream()) {
+                responseBody = stream == null ? new byte[0] : stream.readAllBytes();
+            }
+            String responseContentType = connection.getContentType();
+            if (responseContentType != null) {
+                exchange.getResponseHeaders().add("Content-Type", responseContentType);
+            }
+            exchange.sendResponseHeaders(status, responseBody.length == 0 ? -1 : responseBody.length);
+            if (responseBody.length > 0) {
+                try (OutputStream out = exchange.getResponseBody()) {
+                    out.write(responseBody);
+                }
+            }
+        } finally {
+            exchange.close();
+            connection.disconnect();
+        }
     }
 
     @Test

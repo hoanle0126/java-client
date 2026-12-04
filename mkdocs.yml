@@ -19,6 +19,7 @@ nav:
       - Advanced By locators: Advanced-By.md
       - Event listeners: The-event_firing.md
       - Local Appium server: The-starting-of-an-app-using-Appium-node-server-started-programmatically.md
+      - HTTP proxy: proxy.md
       - Selenium interoperability: selenium-bridge.md
       - Transitive dependencies: transitive-dependencies-management.md
   - Troubleshooting:
