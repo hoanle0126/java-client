@@ -48,7 +48,7 @@ public interface CanRecordScreen extends ExecutesMethod {
      * @return `not used`.
      */
     default String startRecordingScreen() {
-        return this.execute(START_RECORDING_SCREEN).getValue().toString();
+        return CommandExecutionHelper.execute(this, START_RECORDING_SCREEN);
     }
 
     /**
@@ -72,6 +72,6 @@ public interface CanRecordScreen extends ExecutesMethod {
      * @return Base-64 encoded content of the recorded media file.
      */
     default String stopRecordingScreen() {
-        return this.execute(STOP_RECORDING_SCREEN).getValue().toString();
+        return CommandExecutionHelper.execute(this, STOP_RECORDING_SCREEN);
     }
 }
